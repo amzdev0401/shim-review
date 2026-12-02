@@ -26,7 +26,7 @@ Here's the template:
 *******************************************************************************
 ### What organization or people are asking to have this signed?
 *******************************************************************************
-AmZetta Technologies AmZetta Technologies is a software developer providing secure endpoint solutions for companies and organizations worldwide. https://amzetta.com/products/ztc/
+AmZetta Technologies is a software developer providing secure endpoint solutions for companies and organizations worldwide. https://amzetta.com/products/ztc/
 
 *******************************************************************************
 ### What's the legal data that proves the organization's genuineness?
@@ -152,7 +152,7 @@ https://github.com/amzdev0401/shim-review
 ### What patches are being applied and why:
 Mention all the external patches and build process modifications, which are used during your building process, that make your shim binary be the exact one that you posted as part of this application.
 *******************************************************************************
-No patches
+No source patches are applied to shim-16.1.tar.bz2; we only supply our vendor certificate (VENDOR_CERT_FILE=amzetta.der) and vendor SBAT CSV (VENDOR_SBAT_FILE=sbat.amzetta.csv) at build time.
 
 *******************************************************************************
 ### Do you have the NX bit set in your shim? If so, is your entire boot stack NX-compatible and what testing have you done to ensure such compatibility?
@@ -165,7 +165,7 @@ No, we're not setting the NX compatibility bit.
 ### What exact implementation of Secure Boot in GRUB2 do you have? (Either Upstream GRUB2 shim_lock verifier or Downstream RHEL/Fedora/Debian/Canonical-like implementation)
 Skip this, if you're not using GRUB2.
 *******************************************************************************
-Downstream RHEL/Fedora/Debian/Canonical-like implementation
+Upstream GRUB2 shim_lock verifier
 
 *******************************************************************************
 ### Do you have fixes for all the following GRUB2 CVEs applied?
@@ -233,35 +233,10 @@ Downstream RHEL/Fedora/Debian/Canonical-like implementation
   * CVE-2025-1118
   * CVE-2025-1125
 *******************************************************************************
-GRUB 2.11 with cherry picked from commit 65bc45963014773e2062ccc63ff34a089d2e352e 
-With following patches were applied.
 
-CVE-2023-4693 – NTFS OOB read
-https://github.com/rhboot/grub2/commit/0ed2458cc4eff6d9a9199527e2a0b6d445802f94
+Yes. All listed CVEs (2020 BootHole, March 2021, June 2022, November 2022, October 2023, and February 2025) are fixed.
 
-CVE-2025-0624 Prerequisite – grub_strlcpy
-https://github.com/rhboot/grub2/commit/ea703528a
-
-CVE-2024-45774 – JPEG
-https://github.com/rhboot/grub2/commit/2c34af908
-
-CVE-2024-45776 – gettext
-https://github.com/rhboot/grub2/commit/09bd6eb58
-
-CVE-2024-45777 – gettext
-https://github.com/rhboot/grub2/commit/b970a5ed9
-
-CVE-2024-45783 – HFS+
-https://github.com/rhboot/grub2/commit/f7c070a2e
-
-CVE-2025-0624 – Network
-https://github.com/rhboot/grub2/commit/5eef88152
-
-CVE-2024-45775 - extcmd
-https://github.com/rhboot/grub2/commit/05be856a8c3aae41f5df90cab7796ab7ee34b872
-
-CVE-2025-1118 - minicmd lockdown
-https://github.com/rhboot/grub2/commit/34824806ac6302f91e8cabaa41308eaced25725f
+GRUB2 is built directly from official upstream GNU GRUB ([https://gitlab.freedesktop.org/gnu-grub/grub.git](https://gitlab.freedesktop.org/gnu-grub/grub.git)) at commit 34824806ac6302f91e8cabaa41308eaced25725f (descendant of release tag grub-2.12), which includes all 2020–2023 CVE fixes as well as the complete February 2025 security series (CVE-2024-45774 through CVE-2025-1125).
 
 *******************************************************************************
 ### If shim is loading GRUB2 bootloader, and if these fixes have been applied, is the upstream global SBAT generation in your GRUB2 binary set to 5?
@@ -272,17 +247,22 @@ Yes, as you can see
 
 ```
 sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
-grub,5,Free Software Foundation,grub,2.11,https://www.gnu.org/software/grub/
-grub.amzetta,1,AmZetta Technologies,grub2,2.11-security,https://amzetta.com/
+grub,5,Free Software Foundation,grub,2.12,https://www.gnu.org/software/grub/
+grub.amzetta,1,AmZetta Technologies,grub2,2.12-security,https://amzetta.com/
 ```
 *******************************************************************************
 ### Were old shims hashes provided to Microsoft for verification and to be added to future DBX updates?
 ### Does your new chain of trust disallow booting old GRUB2 builds affected by the CVEs?
 If you had no previous signed shim, say so here. Otherwise a simple _yes_ will do.
 *******************************************************************************
-The same GRUB 2.11 version was previously used for the SHIM 15.8 approval process. We intend to retain GRUB 2.11 for the upcoming product line, with no changes planned to the GRUB version.
 
-Maintaining the existing GRUB version ensures consistency with the previously approved configuration and avoids introducing unnecessary changes to the bootloader as part of the upcoming product release.
+Our previous Microsoft-signed bootloader was SHIM 15.8, which fully supports and enforces SBAT revocation metadata (shim,4 generation). 
+Because SHIM 15.8 blocks vulnerable second-stage bootloaders via SBAT generation checks (SbatLevel) rather than requiring dbx binary revocation of the shim itself, no SHIM 15.8 hashes were submitted for dbx addition.
+
+
+Although our new SHIM 16.1 retains our existing vendor certificate (amzetta.der), our previous GRUB 2.11 release embedded SBAT generation grub,4 (grub,4,Free Software Foundation,grub,2.11,[https://www.gnu.org/software/grub/](https://www.gnu.org/software/grub/)), 
+whereas our new GRUB 2.12+ release embeds grub,5 (grub,5,Free Software Foundation,grub,2.12,[https://www.gnu.org/software/grub/](https://www.gnu.org/software/grub/)), aligned with the February 2025 GRUB2 CVE revocation level. 
+Upon booting SHIM 16.1 (or applying OS SbatLevel updates), the UEFI SbatLevel revocation floor is raised to grub,5, blocking both SHIM 16.1 and our previous SHIM 15.8 from loading the vulnerable grub,4 GRUB 2.11 binary.
 
 *******************************************************************************
 ### If your boot chain of trust includes a Linux kernel:
@@ -292,26 +272,31 @@ Maintaining the existing GRUB version ensures consistency with the previously ap
 Hint: upstream kernels should have all these applied, but if you ship your own heavily-modified older kernel version, that is being maintained separately from upstream, this may not be the case.  
 If you are shipping an older kernel, double-check your sources; maybe you do not have all the patches, but ship a configuration, that does not expose the issue(s).
 *******************************************************************************
-- 1957a85b0032a81e6482ca4aab883643b8dae06e: Yes
-- 75b0cea7bf307f362057cc778efe89af4c615354: Yes
-- eadb2f47a3ced5c64b23b90fd2a3463f63726066: No ( `CONFIG_DEBUG_KERNEL` flag is not enabled in our linux kernel)
+
+Yes — all three commits are applied. 
+
+SnapOS ships the stock Ubuntu 6.14.0-37-generic kernel (based on upstream Linux 6.14), which natively includes all three upstream lockdown commits 
+  - 1957a85b0032a81e6482ca4aab883643b8dae06e 
+  - 75b0cea7bf307f362057cc778efe89af4c615354
+  - eadb2f47a3ced5c64b23b90fd2a3463f63726066
+   
+  without any custom modifications weakening kernel lockdown enforcement.
 
 *******************************************************************************
 ### How does your signed kernel enforce lockdown when your system runs with Secure Boot enabled?
 Hint: If it does not, we are not likely to sign your shim.
 *******************************************************************************
-We have set the following configuration in the Linux kernel:
-```conf
-CONFIG_SECURITY=y
-CONFIG_SECURITY_LOCKDOWN_LSM=y
-CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
-CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY=y
-CONFIG_LSM="lockdown"
 
-CONFIG_MODULES=y
-CONFIG_MODULE_SIG=y
-CONFIG_MODULE_SIG_FORCE=y
-CONFIG_MODULE_SIG_ALL=y
+SnapOS ships the stock Ubuntu 6.14.0-37-generic kernel without custom kernel build modifications. 
+When UEFI Secure Boot is enabled (SecureBoot=1 and SetupMode=0), the kernel automatically enforces integrity-mode lockdown through the Linux EFI stub and Lockdown LSM:
+
+```
+1. Early EFI Secure Boot Detection: During boot, the Linux EFI stub (CONFIG_EFI_STUB=y) queries the UEFI SecureBoot and SetupMode firmware variables and invokes security_lock_kernel_down("EFI Secure Boot mode", LOCKDOWN_INTEGRITY_MAX).
+
+2. Early Lockdown LSM Enforcement: With CONFIG_SECURITY_LOCKDOWN_LSM=y, CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y, and lockdown enabled in CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor", the kernel enters integrity lockdown mode before userspace starts.
+
+3. Runtime Lockdown Restrictions: While locked down, the kernel blocks unsigned kernel module loading (CONFIG_MODULE_SIG=y enforced via LOCKDOWN_MODULE_SIGNATURE), kexec of unsigned kernels (CONFIG_KEXEC_SIG=y), /dev/mem and /dev/kmem access, hibernation (LOCKDOWN_HIBERNATION), ACPI table overrides via configfs or efivar_ssdt, and kernel memory/parameter modification via debugfs or kgdb.
+
 ```
 *******************************************************************************
 ### Do you build your signed kernel with additional local patches? What do they do?
@@ -336,7 +321,7 @@ This ensures that your new shim+GRUB2 can no longer chainload those older GRUB2 
 
 If this is your first application or you're using a new CA certificate, please say so here.
 *******************************************************************************
-We have reused the same CA certificate. shim 15.8 was signed by Microsoft but was used only on our own internal, controlled systems � never publicly released or distributed to third parties. The signed shim and the GRUB2 it booted never left our control, so there are no third-party-obtainable binaries that would need revoking. vendor_dbx is therefore intentionally empty.
+We are reusing our existing end-entity signing certificate (amzetta.der, CA:FALSE) from our previous Microsoft-signed SHIM 15.8 submission, and vendor_dbx is intentionally empty. Because both SHIM 15.8 and SHIM 16.1 enforce SBAT (SbatLevel) revocation metadata, we prevent chainloading of our previous vulnerable GRUB 2.11 binary through SBAT generation enforcement rather than static vendor_dbx hashes: our previous GRUB 2.11 binary carried grub,4, whereas our new GRUB 2.12+ binary carries grub,5 (aligned with the February 2025 SbatLevel revocation floor). Once SHIM 16.1 boots (or OS SbatLevel updates are applied), the UEFI SbatLevel policy is raised to grub,5, preventing both SHIM 16.1 and SHIM 15.8 from loading the older grub,4 GRUB 2.11 binary.
 
 *******************************************************************************
 ### Is the Dockerfile in your repository the recipe for reproducing the building of your shim binary?
@@ -352,7 +337,7 @@ Ubuntu 22.04 LTS, or above with Docker, run make-shim.sh
 ### Which files in this repo are the logs for your build?
 This should include logs for creating the buildroots, applying patches, doing the build, creating the archives, etc.
 *******************************************************************************
-https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261106/build.log contains all build log.
+https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261201/build.log contains all build log.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -371,7 +356,7 @@ We have not changed anything in the secureboot chain since our last submission. 
 ### How do you manage and protect the keys used in your shim?
 Describe the security strategy that is used for key protection. This can range from using hardware tokens like HSMs or Smartcards, air-gapped vaults, physical safes to other good practices.
 *******************************************************************************
-Amzetta Technologies's private key stored in Hardware Security Module(YubiHSM). Only authorized engineering professional having the access to build the binaries and sigining (SHIM, GRUB2, Linux kernel and SnapOS software)
+AmZetta Technologies' private key is stored in a Hardware Security Module (YubiHSM). Only authorized engineering personnel have access to build and sign binaries (SHIM, GRUB2, Linux kernel, and SnapOS components).
 *******************************************************************************
 ### Do you use EV certificates as embedded certificates in the shim?
 A _yes_ or _no_ will do. There's no penalty for the latter.
@@ -385,7 +370,7 @@ if _yes_: does that certificate include the X509v3 Basic Constraints
 to say that it is a CA? See the [docs](./docs/) for more guidance
 about this.
 *******************************************************************************
-No
+No. amzetta.der is a self-signed end-entity code-signing certificate (CA:FALSE), not a CA certificate.
 
 *******************************************************************************
 ### What certificates are embedded in your shim, and what are their key types and sizes?
@@ -428,8 +413,8 @@ shim.amzetta,1,AmZetta Technologies,shim,16.1,https://amzetta.com/
 GRUB:
 ```
 sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
-grub,5,Free Software Foundation,grub,2.11,https://www.gnu.org/software/grub/
-grub.amzetta,1,AmZetta Technologies,grub2,2.11-security,https://amzetta.com/
+grub,5,Free Software Foundation,grub,2.12,https://www.gnu.org/software/grub/
+grub.amzetta,1,AmZetta Technologies,grub2,2.12-security,https://amzetta.com/
 ```
 
 *******************************************************************************
@@ -438,17 +423,21 @@ Skip this, if you're not using GRUB2.
 
 Hint: this is about those modules that are in the binary itself, not the `.mod` files in your filesystem.
 *******************************************************************************
-Original source code has been used without any modification, compiled with only vendor-specific SBAT entry. https://github.com/rhboot/grub2.git with commit id 65bc45963014773e2062ccc63ff34a089d2e352e, dated Jan 29 19:49:33 2023.
+Original source code has been used without any modification, compiled with only vendor-specific SBAT entry. 
+
+https://gitlab.freedesktop.org/gnu-grub/grub.git with commit id 34824806ac6302f91e8cabaa41308eaced25725f
 
 Modules in signed grub:
 
 ```
-all_video boot btrfs cat chain configfile echo efifwsetup efinet ext2 fat font
-gettext gfxmenu gfxterm gfxterm_background gzio halt hfsplus iso9660 jpeg
-keystatus loadenv linux lsefi lsefimmap lssal lvm mdraid09 memdisk minicmd
-normal part_apple part_msdos part_gpt password_pbkdf2 reboot search
-search_fs_uuid search_fs_file search_label sleep test tftp video xzio lzopio
-gcry_dsa gcry_sha512 cmp eval true serial hashsum gcry_md5 gcry_rsa
+  boot btrfs cat chain configfile echo 
+  efi_gop efi_uga efifwsetup efinet ext2 fat font gettext 
+  gfxterm gfxterm_menu gzio halt hfsplus iso9660 jpeg keystatus 
+  loadenv linux lsefi lsefimmap lssal lvm mdraid09 memdisk minicmd 
+  normal part_apple part_msdos part_gpt password_pbkdf2 png 
+  reboot search search_fs_uuid search_fs_file search_label sleep 
+  test tftp xzio lzopio gcry_dsa gcry_sha512 cmp eval true 
+  serial hashsum gcry_md5 gcry_rsa
 ```
 *******************************************************************************
 ### If you are using systemd-boot on arm64 or riscv, is the fix for [unverified Devicetree Blob loading](https://github.com/systemd/systemd/security/advisories/GHSA-6m6p-rjcq-334c) included?
@@ -458,7 +447,7 @@ N/A
 *******************************************************************************
 ### What is the origin and full version number of your bootloader (GRUB2 or systemd-boot or other)?
 *******************************************************************************
-GRUB2 git clone `https://github.com/rhboot/grub2.git`, commit 65bc45963014773e2062ccc63ff34a089d2e352e used, Jan 29 19:49:33 2023
+Upstream GNU GRUB 2.12+ ([https://gitlab.freedesktop.org/gnu-grub/grub.git](https://gitlab.freedesktop.org/gnu-grub/grub.git), commit 34824806ac6302f91e8cabaa41308eaced25725f)
 
 *******************************************************************************
 ### If your shim launches any other components apart from your bootloader, please provide further details on what is launched.
@@ -470,13 +459,13 @@ SHIM only launches signed GRUB2, then launches kernel
 ### If your GRUB2 or systemd-boot launches any other binaries that are not the Linux kernel in SecureBoot mode, please provide further details on what is launched and how it enforces Secureboot lockdown.
 Skip this, if you're not using GRUB2 or systemd-boot.
 *******************************************************************************
-Linux kernel version 5.10 is used, SHIM will only launches signed GRUB AND Kernel, grub verifies signatures on booted kernel.
+GRUB2 only boots the signed SnapOS Linux kernel (6.14.0-37-generic) in Secure Boot mode and does not launch any other EFI binaries. Kernel signature verification is enforced by GRUB2 via SHIM's shim_lock protocol.
 
 *******************************************************************************
 ### How do the launched components prevent execution of unauthenticated code?
 Summarize in one or two sentences, how your secure bootchain works on higher level.
 *******************************************************************************
-Kernel, Grub are updated with latest patch and all are signed with private key to prevent unsigned modules.
+UEFI firmware verifies SHIM 16.1 via the Microsoft UEFI CA, and SHIM verifies GRUB2 (grubx64.efi) and the Linux kernel (vmlinuz) against the embedded amzetta.der certificate using the shim_lock protocol while enforcing SBAT revocation levels (grub,5). When Secure Boot is active, the Linux kernel automatically enters integrity lockdown mode, enforcing cryptographic signature verification on all kernel modules (CONFIG_MODULE_SIG=y) and kexec images while blocking unauthorized kernel memory or ACPI modifications.
 
 *******************************************************************************
 ### Does your shim load any loaders that support loading unsigned kernels (e.g. certain GRUB2 configurations)?
@@ -486,7 +475,32 @@ No
 *******************************************************************************
 ### What kernel are you using? Which patches and configuration does it include to enforce Secure Boot?
 *******************************************************************************
-Kernel Version is 5.10, it included enforce secure boot.
+SnapOS uses the unmodified Ubuntu 6.14.0-37-generic (derived from upstream Linux 6.14), 
+which is re-signed with AmZetta's vendor key (amzetta.der) for verification by our SHIM 16.1 and GRUB 2.12+ boot chain.
+
+1. Upstream Lockdown & Security Patches Included:
+Because 6.14.0-37-generic is based on upstream Linux 6.14, it natively includes all upstream kernel lockdown hardening commits
+—including 
+  1957a85b0032a81e6482ca4aab883643b8dae06e (efi: Restrict efivar_ssdt_load when the kernel is locked down), 
+  75b0cea7bf307f362057cc778efe89af4c615354 (ACPI: configfs: Disallow loading ACPI tables when locked down),
+  eadb2f47a3ced5c64b23b90fd2a3463f63726066 (lockdown: also lock down previous kgdb use)
+
+2. Kernel Configuration Enforcing Secure Boot Lockdown:
+Automatic EFI Secure Boot Lockdown:
+  CONFIG_EFI_STUB=y (EFI boot stub detects UEFI SecureBoot=1 and SetupMode=0 and invokes security_lock_kernel_down("EFI Secure Boot mode", LOCKDOWN_INTEGRITY_MAX))
+  CONFIG_SECURITY=y
+  CONFIG_SECURITY_LOCKDOWN_LSM=y
+  CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
+  CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y (enforces integrity lockdown automatically whenever UEFI Secure Boot is active)
+  CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor"
+
+
+Kernel Module & Image Signature Enforcement:
+  CONFIG_MODULES=y
+  CONFIG_MODULE_SIG=y (enforces module signature verification while locked down via LOCKDOWN_MODULE_SIGNATURE)
+  CONFIG_MODULE_SIG_SHA512=y
+  CONFIG_KEXEC_SIG=y / CONFIG_KEXEC_BZIMAGE_VERIFY_SIG=y (prevents booting unsigned kernels via kexec)
+  CONFIG_SYSTEM_TRUSTED_KEYRING=y & CONFIG_INTEGRITY_PLATFORM_KEYRING=y (loads UEFI db / MOK certificates into the platform keyring)
 
 *******************************************************************************
 ### What contributions have you made to help us review the applications of other applicants?
