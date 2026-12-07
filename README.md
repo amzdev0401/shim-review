@@ -273,7 +273,7 @@ If you are shipping an older kernel, double-check your sources; maybe you do not
 *******************************************************************************
 Yes, all three commits are applied. 
 
-SnapOS ships the stock Ubuntu 24.04 LTS GA kernel (6.8.0-*-generic, supported with Canonical LTS security updates through 2029), which includes backports of all three upstream lockdown commits:
+SnapOS ships the stock Ubuntu 24.04 LTS GA kernel (6.8.0-155-generic, supported with Canonical LTS security updates through 2029), which includes backports of all three upstream lockdown commits:
 
   - 1957a85b0032a81e6482ca4aab883643b8dae06e 
   - 75b0cea7bf307f362057cc778efe89af4c615354
@@ -286,7 +286,7 @@ SnapOS ships the stock Ubuntu 24.04 LTS GA kernel (6.8.0-*-generic, supported wi
 Hint: If it does not, we are not likely to sign your shim.
 *******************************************************************************
 
-SnapOS ships the stock Ubuntu 24.04 LTS GA (6.8.0-*-generic) kernel without custom kernel source modifications.
+SnapOS ships the stock Ubuntu 24.04 LTS GA (6.8.0-155-generic) kernel without custom kernel source modifications.
 When UEFI Secure Boot is enabled (SecureBoot=1 and SetupMode=0), the kernel automatically enforces integrity-mode lockdown through Ubuntu's downstream EFI Secure Boot lockdown patch and the Linux Lockdown LSM:
 
 ```
@@ -297,7 +297,7 @@ When UEFI Secure Boot is enabled (SecureBoot=1 and SetupMode=0), the kernel auto
 *******************************************************************************
 ### Do you build your signed kernel with additional local patches? What do they do?
 *******************************************************************************
-No additional local patches are applied to the signed Ubuntu 24.04 LTS GA (6.8.0-*-generic) kernel.
+No additional local patches are applied to the signed Ubuntu 24.04 LTS GA (6.8.0-155-generic) kernel.
 
 *******************************************************************************
 ### Do you use an ephemeral key for signing kernel modules?
@@ -333,7 +333,7 @@ Ubuntu 22.04 LTS, or above with Docker, run make-shim.sh
 ### Which files in this repo are the logs for your build?
 This should include logs for creating the buildroots, applying patches, doing the build, creating the archives, etc.
 *******************************************************************************
-https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261204/build.log contains all build log.
+https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261207/build.log contains all build log.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -341,7 +341,7 @@ For example, signing new kernel's variants, UKI, systemd-boot, new certs, new CA
 
 Skip this, if this is your first application for having shim signed.
 *******************************************************************************
-We have not changed our signing certificate (amzetta.der) or chain architecture since our last submission; we have updated SHIM to 16.1, GRUB2 to upstream 2.14 (grub,5), and the kernel baseline to the Ubuntu 24.04 LTS GA 6.8.0-*-generic series.
+We have not changed our signing certificate (amzetta.der) or chain architecture since our last submission; we have updated SHIM to 16.1, GRUB2 to upstream 2.14 (grub,5), and the kernel baseline to the Ubuntu 24.04 LTS GA 6.8.0-155-generic series.
 
 *******************************************************************************
 ### What is the SHA256 hash of your final shim binary?
@@ -456,7 +456,7 @@ SHIM only launches signed GRUB2 (grubx64.efi), which in turn boots the signed Li
 ### If your GRUB2 or systemd-boot launches any other binaries that are not the Linux kernel in SecureBoot mode, please provide further details on what is launched and how it enforces Secureboot lockdown.
 Skip this, if you're not using GRUB2 or systemd-boot.
 *******************************************************************************
-GRUB2 only boots the signed SnapOS Linux kernel (Ubuntu 24.04 LTS GA 6.8.0-*-generic) in Secure Boot mode and does not launch any other EFI binaries. Kernel signature verification is enforced by GRUB2 via SHIM's shim_lock protocol.
+GRUB2 only boots the signed SnapOS Linux kernel (Ubuntu 24.04 LTS GA 6.8.0-155-generic) in Secure Boot mode and does not launch any other EFI binaries. Kernel signature verification is enforced by GRUB2 via SHIM's shim_lock protocol.
 
 *******************************************************************************
 ### How do the launched components prevent execution of unauthenticated code?
@@ -472,10 +472,10 @@ No
 *******************************************************************************
 ### What kernel are you using? Which patches and configuration does it include to enforce Secure Boot?
 *******************************************************************************
-SnapOS uses the unmodified Ubuntu 24.04 LTS GA kernel (6.8.0-*-generic, supported by Canonical with LTS security updates through 2029), which is re-signed at the PE/COFF level with AmZetta's vendor key (amzetta.der) for verification by our SHIM 16.1 and GRUB 2.14 boot chain.
+SnapOS uses the unmodified Ubuntu 24.04 LTS GA kernel (6.8.0-155-generic, supported by Canonical with LTS security updates through 2029), which is re-signed at the PE/COFF level with AmZetta's vendor key (amzetta.der) for verification by our SHIM 16.1 and GRUB 2.14 boot chain.
 
 1. Upstream Lockdown & Security Commits Included:
-   Ubuntu's 6.8.0-*-generic LTS kernel includes backports of all three required upstream lockdown hardening commits:
+   Ubuntu's 6.8.0-155-generic LTS kernel includes backports of all three required upstream lockdown hardening commits:
 
   * 1957a85b0032a81e6482ca4aab883643b8dae06e (efi: Restrict efivar_ssdt_load when the kernel is locked down)
   * 75b0cea7bf307f362057cc778efe89af4c615354 (ACPI: configfs: Disallow loading ACPI tables when locked down)

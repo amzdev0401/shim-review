@@ -22,6 +22,7 @@ set -x
 GRUB_VERSION="2.14"
 GRUB_TARBALL="grub-${GRUB_VERSION}.tar.xz"
 GRUB_URL="https://ftp.gnu.org/gnu/grub/${GRUB_TARBALL}"
+EXPECTED_TARBALL_SHA256="bc8d3c73535b8838d8c8e2654d73edc4e6ae8c8acdb45d5df5dc9a1547446d43"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 TARBALL_PATH="$SCRIPT_DIR/$GRUB_TARBALL"
@@ -30,7 +31,7 @@ GFLD="$GRUB_SRC/output"
 EFI_STAGING_MOD_DIR="$GRUB_SRC/efi_staging/efi/boot/x86_64-efi"
 
 #--------------------------------------------------
-# Step 1: Download official GNU GRUB 2.14 release tarball
+# Step 1: Download & verify official GNU GRUB 2.14 release tarball
 #--------------------------------------------------
 if [[ -e "$GRUB_SRC" ]]; then
   echo "ERROR: $GRUB_SRC already exists."
@@ -43,9 +44,18 @@ if [[ ! -f "$TARBALL_PATH" ]]; then
   curl -fL --retry 3 -o "$TARBALL_PATH" "$GRUB_URL"
 fi
 
-echo "===== TARBALL CHECKSUM ====="
+echo "===== VERIFYING TARBALL SHA256 CHECKSUM ====="
 TARBALL_SHA256="$(sha256sum "$TARBALL_PATH" | awk '{print $1}')"
-echo "${TARBALL_SHA256}  ${GRUB_TARBALL}"
+echo "Expected SHA256: ${EXPECTED_TARBALL_SHA256}"
+echo "Actual SHA256:   ${TARBALL_SHA256}"
+
+if [[ "$TARBALL_SHA256" != "$EXPECTED_TARBALL_SHA256" ]]; then
+  echo "ERROR: SHA-256 checksum mismatch for ${GRUB_TARBALL}!"
+  echo "Expected: ${EXPECTED_TARBALL_SHA256}"
+  echo "Actual:   ${TARBALL_SHA256}"
+  exit 1
+fi
+echo "SHA-256 verification passed for ${GRUB_TARBALL}."
 
 #--------------------------------------------------
 # Step 2: Extract GRUB 2.14 source tarball
@@ -72,7 +82,7 @@ cat > "$PATCH_LOG" <<EOF
 AmZetta GRUB ${GRUB_VERSION} Security Patch Manifest
 Source Archive: ${GRUB_URL}
 Archive File: ${GRUB_TARBALL}
-Archive SHA256: ${TARBALL_SHA256}
+Archive SHA256: ${TARBALL_SHA256} (Verified against pinned expected digest)
 External Source Patches Applied: None (official GNU GRUB ${GRUB_VERSION} release tarball includes all listed CVE fixes natively)
 
 Advisory References Included in GRUB ${GRUB_VERSION}:
@@ -254,7 +264,7 @@ objdump -s -j .sbat "$EFI_FILE"
 {
   echo "GRUB release archive: $GRUB_TARBALL"
   echo "GRUB download URL: $GRUB_URL"
-  echo "GRUB tarball SHA256: $TARBALL_SHA256"
+  echo "GRUB tarball SHA256: $TARBALL_SHA256 (verified)"
   echo
   echo "GRUB version:"
   "$GRUB_MKIMAGE" --version
