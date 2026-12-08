@@ -79,7 +79,7 @@ AmZetta Technologies customers would like to be able to run and deploy the SnapO
 *******************************************************************************
 ### Why are you unable to reuse shim from another distro that is already signed?
 *******************************************************************************
-SnapOS is the customized operating system build from the scratch from Ubuntu source code based on the product feature requirements.
+SnapOS is a customized operating system built from scratch from Ubuntu source code based on product feature requirements.
 
 *******************************************************************************
 ### Who is the primary contact for security updates, etc.?
@@ -233,17 +233,16 @@ Upstream GRUB2 shim_lock verifier
   * CVE-2025-1118
   * CVE-2025-1125
 *******************************************************************************
-
 Yes. All listed CVEs (2020 BootHole, March 2021, June 2022, November 2022, October 2023, and February 2025) are fixed.
 
-GRUB2 is built directly from the official upstream GNU GRUB 2.14 release tarball (https://ftp.gnu.org/gnu/grub/grub-2.14.tar.xz), which natively includes all 2020–2023 CVE fixes, the complete February 2025 security series through commit 4dc616657 (CVE-2024-45774 through CVE-2025-1125 and all associated safe-math, lockdown, and overflow hardening commits), and the November 2025 security fixes (CVE-2025-54770, CVE-2025-54771, and CVE-2025-61661 through CVE-2025-61664).
+GRUB2 is built directly from the official upstream GNU GRUB 2.14 release tarball (`https://ftp.gnu.org/gnu/grub/grub-2.14.tar.xz`, verified against pinned SHA-256 `bc8d3c73535b8838d8c8e2654d73edc4e6ae8c8acdb45d5df5dc9a1547446d43` and detached GPG signature `grub-2.14.tar.xz.sig`), which natively includes all 2020–2023 CVE fixes, the complete February 2025 security series through commit `4dc616657` (`CVE-2024-45774` through `CVE-2025-1125` and all associated safe-math, lockdown, and overflow hardening commits), and the November 2025 security fixes (`CVE-2025-54770`, `CVE-2025-54771`, and `CVE-2025-61661` through `CVE-2025-61664`).
 
 *******************************************************************************
 ### If shim is loading GRUB2 bootloader, and if these fixes have been applied, is the upstream global SBAT generation in your GRUB2 binary set to 5?
 Skip this, if you're not using GRUB2, otherwise do you have an entry in your GRUB2 binary similar to:  
 `grub,5,Free Software Foundation,grub,GRUB_UPSTREAM_VERSION,https://www.gnu.org/software/grub/`?
 *******************************************************************************
-Yes, as you can see
+Yes, as shown below:
 
 ```
 sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
@@ -255,12 +254,12 @@ grub.amzetta,1,AmZetta Technologies,grub2,2.14-security,https://amzetta.com/
 ### Does your new chain of trust disallow booting old GRUB2 builds affected by the CVEs?
 If you had no previous signed shim, say so here. Otherwise a simple _yes_ will do.
 *******************************************************************************
-Our previous Microsoft-signed bootloader was SHIM 15.8, which fully supports and enforces SBAT revocation metadata (shim,4 generation).
-Because SHIM 15.8 blocks vulnerable second-stage bootloaders via SBAT generation checks (SbatLevel) rather than requiring dbx binary revocation of the shim itself, no SHIM 15.8 hashes were submitted for dbx addition.
+Our previous Microsoft-signed bootloader was SHIM 15.8, which fully supports and enforces SBAT revocation metadata (`shim,4` generation).
+Because SHIM 15.8 blocks vulnerable second-stage bootloaders via SBAT generation checks (`SbatLevel`) rather than requiring `dbx` binary revocation of the shim itself, no SHIM 15.8 hashes were submitted for `dbx` addition.
 
-Although our new SHIM 16.1 retains our existing end-entity signing certificate (amzetta.der), our previous GRUB 2.11 release embedded SBAT generation grub,4 (grub,4,Free Software Foundation,grub,2.11,https://www.gnu.org/software/grub/),
-whereas our new GRUB 2.14 release embeds grub,5 (grub,5,Free Software Foundation,grub,2.14,https://www.gnu.org/software/grub/), aligned with the February 2025 GRUB2 CVE revocation level.
-Upon booting SHIM 16.1 (or applying OS SbatLevel updates), the UEFI SbatLevel revocation floor is raised to grub,5, blocking both SHIM 16.1 and our previous SHIM 15.8 from loading the vulnerable grub,4 GRUB 2.11 binary.
+Although our new SHIM 16.1 retains our existing end-entity signing certificate (`amzetta.der`), our previous GRUB 2.11 release embedded SBAT generation `grub,4` (`grub,4,Free Software Foundation,grub,2.11,https://www.gnu.org/software/grub/`),
+whereas our new GRUB 2.14 release embeds `grub,5` (`grub,5,Free Software Foundation,grub,2.14,https://www.gnu.org/software/grub/`), aligned with the February 2025 GRUB2 CVE revocation level.
+Upon booting SHIM 16.1 (or applying OS `SbatLevel` updates), the UEFI `SbatLevel` revocation floor is raised to `grub,5`, blocking both SHIM 16.1 and our previous SHIM 15.8 from loading the vulnerable `grub,4` GRUB 2.11 binary.
 
 
 *******************************************************************************
@@ -273,11 +272,13 @@ If you are shipping an older kernel, double-check your sources; maybe you do not
 *******************************************************************************
 Yes, all three commits are applied. 
 
-SnapOS ships the stock Ubuntu 24.04 LTS GA kernel (6.8.0-155-generic, supported with Canonical LTS security updates through 2029), which includes backports of all three upstream lockdown commits:
+SnapOS ships the stock Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155-generic` (`6.8.0-155.155`, supported with Canonical LTS security updates through 2029), which includes backports of all three upstream lockdown commits:
 
-  - 1957a85b0032a81e6482ca4aab883643b8dae06e 
-  - 75b0cea7bf307f362057cc778efe89af4c615354
-  - eadb2f47a3ced5c64b23b90fd2a3463f63726066
+* `1957a85b0032a81e6482ca4aab883643b8dae06e`
+
+* `75b0cea7bf307f362057cc778efe89af4c615354`
+
+* `eadb2f47a3ced5c64b23b90fd2a3463f63726066`
    
   without any custom modifications weakening kernel lockdown enforcement.
 
@@ -286,18 +287,19 @@ SnapOS ships the stock Ubuntu 24.04 LTS GA kernel (6.8.0-155-generic, supported 
 Hint: If it does not, we are not likely to sign your shim.
 *******************************************************************************
 
-SnapOS ships the stock Ubuntu 24.04 LTS GA (6.8.0-155-generic) kernel without custom kernel source modifications.
-When UEFI Secure Boot is enabled (SecureBoot=1 and SetupMode=0), the kernel automatically enforces integrity-mode lockdown through Ubuntu's downstream EFI Secure Boot lockdown patch and the Linux Lockdown LSM:
+SnapOS ships the stock Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155-generic` (`6.8.0-155.155`) without custom kernel source modifications.
+When UEFI Secure Boot is enabled (`SecureBoot=1` and `SetupMode=0`), the kernel automatically enforces `integrity`-mode lockdown through Ubuntu's downstream EFI Secure Boot lockdown patch and the Linux Lockdown LSM:
 
 ```
 1. Ubuntu Downstream EFI Secure Boot Lockdown Patch (CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y): During early EFI boot, the Ubuntu kernel queries the UEFI SecureBoot and SetupMode firmware variables via Ubuntu's downstream lockdown patch (CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y) and automatically triggers integrity-mode lockdown when Secure Boot is active.
 2. Early Lockdown LSM Enforcement: With CONFIG_SECURITY_LOCKDOWN_LSM=y, CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y, and lockdown enabled in CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor", the kernel enters integrity lockdown mode before userspace starts.
 3. Runtime Lockdown Restrictions: While locked down, the kernel blocks unsigned kernel module loading (CONFIG_MODULE_SIG=y enforced via LOCKDOWN_MODULE_SIGNATURE), kexec of unsigned kernels (CONFIG_KEXEC_SIG=y), /dev/mem and /dev/kmem access, hibernation (LOCKDOWN_HIBERNATION), ACPI table overrides via configfs or efivar_ssdt, and kernel memory/parameter modification via debugfs or kgdb.
+
 ```
 *******************************************************************************
 ### Do you build your signed kernel with additional local patches? What do they do?
 *******************************************************************************
-No additional local patches are applied to the signed Ubuntu 24.04 LTS GA (6.8.0-155-generic) kernel.
+No additional local patches are applied to the signed Ubuntu 24.04 LTS GA `linux-image-6.8.0-155-generic` (`6.8.0-155.155`) kernel.
 
 *******************************************************************************
 ### Do you use an ephemeral key for signing kernel modules?
@@ -309,7 +311,7 @@ Yes, Ephemeral key is used for signing kernel modules.
 ### If you use vendor_db functionality of providing multiple certificates and/or hashes please briefly describe your certificate setup.
 ### If there are allow-listed hashes please provide exact binaries for which hashes are created via file sharing service, available in public with anonymous access for verification.
 *******************************************************************************
-No, We don't use vendor_db functionality
+No, we don't use `vendor_db` functionality.
 
 *******************************************************************************
 ### If you are re-using the CA certificate from your last shim binary, you will need to add the hashes of the previous GRUB2 binaries exposed to the CVEs mentioned earlier to vendor_dbx in shim. Please describe your strategy.
@@ -317,7 +319,7 @@ This ensures that your new shim+GRUB2 can no longer chainload those older GRUB2 
 
 If this is your first application or you're using a new CA certificate, please say so here.
 *******************************************************************************
-We are reusing our existing end-entity signing certificate (amzetta.der, CA:FALSE) from our previous Microsoft-signed SHIM 15.8 submission, and vendor_dbx is intentionally empty. Because both SHIM 15.8 and SHIM 16.1 enforce SBAT (SbatLevel) revocation metadata, we prevent chainloading of our previous vulnerable GRUB 2.11 binary through SBAT generation enforcement rather than static vendor_dbx hashes: our previous GRUB 2.11 binary carried grub,4, whereas our new GRUB 2.14 binary carries grub,5 (aligned with the February 2025 SbatLevel revocation floor). Once SHIM 16.1 boots (or OS SbatLevel updates are applied), the UEFI SbatLevel policy is raised to grub,5, preventing both SHIM 16.1 and SHIM 15.8 from loading the older grub,4 GRUB 2.11 binary.
+We are reusing our existing end-entity signing certificate (`amzetta.der`, `CA:FALSE`) from our previous Microsoft-signed SHIM 15.8 submission, and `vendor_dbx` is intentionally empty. Because both SHIM 15.8 and SHIM 16.1 enforce SBAT (`SbatLevel`) revocation metadata, we prevent chainloading of our previous vulnerable GRUB 2.11 binary through SBAT generation enforcement rather than static `vendor_dbx` hashes: our previous GRUB 2.11 binary carried `grub,4`, whereas our new GRUB 2.14 binary carries `grub,5` (aligned with the February 2025 `SbatLevel` revocation floor). Once SHIM 16.1 boots (or OS `SbatLevel` updates are applied), the UEFI `SbatLevel` policy is raised to `grub,5`, preventing both SHIM 16.1 and SHIM 15.8 from loading the older `grub,4` GRUB 2.11 binary.
 
 *******************************************************************************
 ### Is the Dockerfile in your repository the recipe for reproducing the building of your shim binary?
@@ -327,13 +329,13 @@ Hint: Prefer using *frozen* packages for your toolchain, since an update to GCC,
 
 If your shim binaries can't be reproduced using the provided Dockerfile, please explain why that's the case, what the differences would be and what build environment (OS and toolchain) is being used to reproduce this build? In this case please write a detailed guide, how to setup this build environment from scratch.
 *******************************************************************************
-Ubuntu 22.04 LTS, or above with Docker, run make-shim.sh
+Ubuntu 22.04 LTS, or above with Docker, run `make-shim.sh`.
 
 *******************************************************************************
 ### Which files in this repo are the logs for your build?
 This should include logs for creating the buildroots, applying patches, doing the build, creating the archives, etc.
 *******************************************************************************
-https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261207/build.log contains all build log.
+https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261208/build.log contains all build log.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -341,7 +343,7 @@ For example, signing new kernel's variants, UKI, systemd-boot, new certs, new CA
 
 Skip this, if this is your first application for having shim signed.
 *******************************************************************************
-We have not changed our signing certificate (amzetta.der) or chain architecture since our last submission; we have updated SHIM to 16.1, GRUB2 to upstream 2.14 (grub,5), and the kernel baseline to the Ubuntu 24.04 LTS GA 6.8.0-155-generic series.
+We have not changed our signing certificate (`amzetta.der`) or chain architecture since our last submission; we have updated SHIM to `16.1`, GRUB2 to upstream `2.14` (`grub,5`), and the kernel package to Ubuntu 24.04 LTS GA `linux-image-6.8.0-155-generic` (`6.8.0-155.155`).
 
 *******************************************************************************
 ### What is the SHA256 hash of your final shim binary?
@@ -367,7 +369,7 @@ if _yes_: does that certificate include the X509v3 Basic Constraints
 to say that it is a CA? See the [docs](./docs/) for more guidance
 about this.
 *******************************************************************************
-No. amzetta.der is a self-signed end-entity code-signing certificate (CA:FALSE), not a CA certificate.
+No. `amzetta.der` is a self-signed end-entity code-signing certificate (`CA:FALSE`), not a CA certificate.
 
 *******************************************************************************
 ### What certificates are embedded in your shim, and what are their key types and sizes?
@@ -382,10 +384,11 @@ are not required to replace it, but are strongly encouraged to replace
 smaller RSA keys with 4096-bit or larger keys when they have an
 appropriate opportunity to do so.
 *******************************************************************************
-Reused unchanged embedded certificate, amzetta.der, which uses a 2048-bit RSA key:
+Reused unchanged embedded certificate, `amzetta.der`, which uses a 2048-bit RSA key:
 ```
             Public Key Algorithm: rsaEncryption
                 Public-Key: (2048 bit)
+
 ```
 
 *******************************************************************************
@@ -405,13 +408,16 @@ SHIM:
 sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
 shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim
 shim.amzetta,1,AmZetta Technologies,shim,16.1,https://amzetta.com/
+
 ```
 
 GRUB:
+
 ```
 sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md
 grub,5,Free Software Foundation,grub,2.14,https://www.gnu.org/software/grub/
 grub.amzetta,1,AmZetta Technologies,grub2,2.14-security,https://amzetta.com/
+
 ```
 
 *******************************************************************************
@@ -420,11 +426,9 @@ Skip this, if you're not using GRUB2.
 
 Hint: this is about those modules that are in the binary itself, not the `.mod` files in your filesystem.
 *******************************************************************************
-Original source code has been used without any modification, compiled with only vendor-specific SBAT entry. 
+Official upstream GNU GRUB `2.14` release tarball (`https://ftp.gnu.org/gnu/grub/grub-2.14.tar.xz`, verified against SHA-256 `bc8d3c73535b8838d8c8e2654d73edc4e6ae8c8acdb45d5df5dc9a1547446d43` and detached GPG signature `grub-2.14.tar.xz.sig`) has been used without source code modification, compiled with only our vendor-specific SBAT entry (`sbat.csv`).
 
-https://gitlab.freedesktop.org/gnu-grub/grub.git with commit id 34824806ac6302f91e8cabaa41308eaced25725f
-
-Modules in signed grub:
+Modules embedded in signed `grubx64.efi`:
 
 ```
   boot btrfs cat chain configfile echo
@@ -444,25 +448,25 @@ N/A
 *******************************************************************************
 ### What is the origin and full version number of your bootloader (GRUB2 or systemd-boot or other)?
 *******************************************************************************
-Official upstream GNU GRUB 2.14 release tarball (https://ftp.gnu.org/gnu/grub/grub-2.14.tar.xz).
+Official upstream GNU GRUB `2.14` release tarball (`https://ftp.gnu.org/gnu/grub/grub-2.14.tar.xz`, SHA-256 `bc8d3c73535b8838d8c8e2654d73edc4e6ae8c8acdb45d5df5dc9a1547446d43`).
 
 *******************************************************************************
 ### If your shim launches any other components apart from your bootloader, please provide further details on what is launched.
 Hint: The most common case here will be a firmware updater like fwupd.
 *******************************************************************************
-SHIM only launches signed GRUB2 (grubx64.efi), which in turn boots the signed Linux kernel.
+SHIM only launches signed GRUB2 (`grubx64.efi`), which in turn boots the signed Linux kernel.
 
 *******************************************************************************
 ### If your GRUB2 or systemd-boot launches any other binaries that are not the Linux kernel in SecureBoot mode, please provide further details on what is launched and how it enforces Secureboot lockdown.
 Skip this, if you're not using GRUB2 or systemd-boot.
 *******************************************************************************
-GRUB2 only boots the signed SnapOS Linux kernel (Ubuntu 24.04 LTS GA 6.8.0-155-generic) in Secure Boot mode and does not launch any other EFI binaries. Kernel signature verification is enforced by GRUB2 via SHIM's shim_lock protocol.
+GRUB2 only boots the signed SnapOS Linux kernel (`linux-image-6.8.0-155-generic` / `6.8.0-155.155`) in Secure Boot mode and does not launch any other EFI binaries. Kernel signature verification is enforced by GRUB2 via SHIM's `shim_lock` protocol.
 
 *******************************************************************************
 ### How do the launched components prevent execution of unauthenticated code?
 Summarize in one or two sentences, how your secure bootchain works on higher level.
 *******************************************************************************
-UEFI firmware verifies SHIM 16.1 via the Microsoft UEFI CA, and SHIM verifies GRUB2 (grubx64.efi) and the Linux kernel (vmlinuz) against the embedded amzetta.der certificate using the shim_lock protocol while enforcing SBAT revocation levels (grub,5). When Secure Boot is active, the Linux kernel automatically enters integrity lockdown mode, enforcing cryptographic signature verification on all kernel modules (CONFIG_MODULE_SIG=y) and kexec images while blocking unauthorized kernel memory or ACPI modifications.
+UEFI firmware verifies SHIM 16.1 via the Microsoft UEFI CA, and SHIM verifies GRUB2 (`grubx64.efi`) and the Linux kernel (`vmlinuz-6.8.0-155.155`) against the embedded `amzetta.der` certificate using the `shim_lock` protocol while enforcing SBAT revocation levels (`grub,5`). When Secure Boot is active, the Linux kernel automatically enters `integrity` lockdown mode, enforcing cryptographic signature verification on all kernel modules (`CONFIG_MODULE_SIG=y`) and `kexec` images while blocking unauthorized kernel memory or ACPI modifications.
 
 *******************************************************************************
 ### Does your shim load any loaders that support loading unsigned kernels (e.g. certain GRUB2 configurations)?
@@ -472,34 +476,47 @@ No
 *******************************************************************************
 ### What kernel are you using? Which patches and configuration does it include to enforce Secure Boot?
 *******************************************************************************
-SnapOS uses the unmodified Ubuntu 24.04 LTS GA kernel (6.8.0-155-generic, supported by Canonical with LTS security updates through 2029), which is re-signed at the PE/COFF level with AmZetta's vendor key (amzetta.der) for verification by our SHIM 16.1 and GRUB 2.14 boot chain.
+SnapOS uses the unmodified Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155-generic` (`6.8.0-155.155`, supported by Canonical with LTS security updates through 2029), which is re-signed at the PE/COFF level with AmZetta's vendor key (`amzetta.der`) for verification by our SHIM 16.1 and GRUB 2.14 boot chain.
 
 1. Upstream Lockdown & Security Commits Included:
-   Ubuntu's 6.8.0-155-generic LTS kernel includes backports of all three required upstream lockdown hardening commits:
+   Ubuntu's `linux-image-6.8.0-155-generic` (`6.8.0-155.155`) LTS kernel includes backports of all three required upstream lockdown hardening commits:
 
-  * 1957a85b0032a81e6482ca4aab883643b8dae06e (efi: Restrict efivar_ssdt_load when the kernel is locked down)
-  * 75b0cea7bf307f362057cc778efe89af4c615354 (ACPI: configfs: Disallow loading ACPI tables when locked down)
-  * eadb2f47a3ced5c64b23b90fd2a3463f63726066 (lockdown: also lock down previous kgdb use)
+* `1957a85b0032a81e6482ca4aab883643b8dae06e` (`efi: Restrict efivar_ssdt_load when the kernel is locked down`)
+
+* `75b0cea7bf307f362057cc778efe89af4c615354` (`ACPI: configfs: Disallow loading ACPI tables when locked down`)
+
+* `eadb2f47a3ced5c64b23b90fd2a3463f63726066` (`lockdown: also lock down previous kgdb use`)
 
 2. Kernel Configuration & Trusted Keyrings Enforcing Secure Boot Lockdown:
    Automatic EFI Secure Boot Lockdown:
 
-  * CONFIG_EFI_STUB=y
-  * CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y (Ubuntu downstream patch that queries UEFI SecureBoot=1 and SetupMode=0 during early EFI boot and automatically enforces integrity-mode lockdown)
-  * CONFIG_SECURITY=y
-  * CONFIG_SECURITY_LOCKDOWN_LSM=y
-  * CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
-  * CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y
-  * CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor"
+* `CONFIG_EFI_STUB=y`
 
-3. Kernel Module, kexec, & Trusted Keyring Enforcement:
+* `CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y` (Ubuntu downstream patch that queries UEFI `SecureBoot=1` and `SetupMode=0` during early EFI boot and automatically enforces `integrity`-mode lockdown)
 
-  * CONFIG_MODULES=y
-  * CONFIG_MODULE_SIG=y (enforces module signature verification while locked down via LOCKDOWN_MODULE_SIGNATURE)
-  * CONFIG_MODULE_SIG_SHA512=y
-  * CONFIG_KEXEC_SIG=y / CONFIG_KEXEC_BZIMAGE_VERIFY_SIG=y (prevents booting unsigned kernels via kexec)
-  * CONFIG_SYSTEM_TRUSTED_KEYRING=y / CONFIG_SYSTEM_TRUSTED_KEYS (retains Canonical's built-in module signing certificate in .builtin_trusted_keys so stock Ubuntu .ko modules verify cleanly under lockdown; accepting Canonical-signed Ubuntu kernels/modules is intentional for our Ubuntu-based distribution)
-  * CONFIG_INTEGRITY_PLATFORM_KEYRING=y (loads amzetta.der and UEFI db / MOK certificates into .platform for kexec signature verification)  
+* `CONFIG_SECURITY=y`
+
+* `CONFIG_SECURITY_LOCKDOWN_LSM=y`
+
+* `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y`
+
+* `CONFIG_LOCK_DOWN_KERNEL_FORCE_NONE=y`
+
+* `CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor"`
+
+3. Kernel Module, `kexec`, & Trusted Keyring Enforcement:
+
+* `CONFIG_MODULES=y`
+
+* `CONFIG_MODULE_SIG=y` (enforces module signature verification while locked down via `LOCKDOWN_MODULE_SIGNATURE`)
+
+* `CONFIG_MODULE_SIG_SHA512=y`
+
+* `CONFIG_KEXEC_SIG=y` / `CONFIG_KEXEC_BZIMAGE_VERIFY_SIG=y` (prevents booting unsigned kernels via `kexec`)
+
+* `CONFIG_SYSTEM_TRUSTED_KEYRING=y` / `CONFIG_SYSTEM_TRUSTED_KEYS` (retains Canonical's built-in module signing certificate in `.builtin_trusted_keys` so stock Ubuntu `.ko` modules verify cleanly under lockdown; accepting Canonical-signed Ubuntu kernels/modules is intentional for our Ubuntu-based distribution)
+
+* `CONFIG_INTEGRITY_PLATFORM_KEYRING=y` (loads `amzetta.der` and UEFI `db` / MOK certificates into `.platform` for `kexec` signature verification)
 
 *******************************************************************************
 ### What contributions have you made to help us review the applications of other applicants?

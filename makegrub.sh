@@ -21,11 +21,16 @@ set -x
 #--------------------------------------------------
 GRUB_VERSION="2.14"
 GRUB_TARBALL="grub-${GRUB_VERSION}.tar.xz"
+GRUB_SIG="${GRUB_TARBALL}.sig"
 GRUB_URL="https://ftp.gnu.org/gnu/grub/${GRUB_TARBALL}"
+GRUB_SIG_URL="https://ftp.gnu.org/gnu/grub/${GRUB_SIG}"
+GNU_KEYRING_URL="https://ftp.gnu.org/gnu/gnu-keyring.gpg"
 EXPECTED_TARBALL_SHA256="bc8d3c73535b8838d8c8e2654d73edc4e6ae8c8acdb45d5df5dc9a1547446d43"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 TARBALL_PATH="$SCRIPT_DIR/$GRUB_TARBALL"
+SIG_PATH="$SCRIPT_DIR/$GRUB_SIG"
+KEYRING_PATH="$SCRIPT_DIR/gnu-keyring.gpg"
 GRUB_SRC="$SCRIPT_DIR/grub-${GRUB_VERSION}"
 GFLD="$GRUB_SRC/output"
 EFI_STAGING_MOD_DIR="$GRUB_SRC/efi_staging/efi/boot/x86_64-efi"
@@ -44,6 +49,19 @@ if [[ ! -f "$TARBALL_PATH" ]]; then
   curl -fL --retry 3 -o "$TARBALL_PATH" "$GRUB_URL"
 fi
 
+if [[ ! -f "$SIG_PATH" ]]; then
+  echo "Downloading detached signature ${GRUB_SIG} from ${GRUB_SIG_URL}..."
+  curl -fL --retry 3 -o "$SIG_PATH" "$GRUB_SIG_URL"
+fi
+
+if [[ ! -f "$KEYRING_PATH" ]]; then
+  echo "Downloading official GNU keyring from ${GNU_KEYRING_URL}..."
+  curl -fL --retry 3 -o "$KEYRING_PATH" "$GNU_KEYRING_URL"
+fi
+
+echo "===== VERIFYING TARBALL PGP SIGNATURE ====="
+gpgv --keyring "$KEYRING_PATH" "$SIG_PATH" "$TARBALL_PATH"
+
 echo "===== VERIFYING TARBALL SHA256 CHECKSUM ====="
 TARBALL_SHA256="$(sha256sum "$TARBALL_PATH" | awk '{print $1}')"
 echo "Expected SHA256: ${EXPECTED_TARBALL_SHA256}"
@@ -55,7 +73,7 @@ if [[ "$TARBALL_SHA256" != "$EXPECTED_TARBALL_SHA256" ]]; then
   echo "Actual:   ${TARBALL_SHA256}"
   exit 1
 fi
-echo "SHA-256 verification passed for ${GRUB_TARBALL}."
+echo "SHA-256 and GPG signature verification passed for ${GRUB_TARBALL}."
 
 #--------------------------------------------------
 # Step 2: Extract GRUB 2.14 source tarball
@@ -81,6 +99,7 @@ PATCH_LOG="$GRUB_SRC/security-patches-applied.txt"
 cat > "$PATCH_LOG" <<EOF
 AmZetta GRUB ${GRUB_VERSION} Security Patch Manifest
 Source Archive: ${GRUB_URL}
+Detached Signature: ${GRUB_SIG_URL} (verified via gpgv with gnu-keyring.gpg)
 Archive File: ${GRUB_TARBALL}
 Archive SHA256: ${TARBALL_SHA256} (Verified against pinned expected digest)
 External Source Patches Applied: None (official GNU GRUB ${GRUB_VERSION} release tarball includes all listed CVE fixes natively)
