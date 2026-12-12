@@ -152,7 +152,7 @@ https://github.com/amzdev0401/shim-review
 ### What patches are being applied and why:
 Mention all the external patches and build process modifications, which are used during your building process, that make your shim binary be the exact one that you posted as part of this application.
 *******************************************************************************
-No source patches are applied to shim-16.1.tar.bz2; we only supply our vendor certificate (VENDOR_CERT_FILE=amzetta.der) and vendor SBAT CSV (VENDOR_SBAT_FILE=sbat.amzetta.csv) at build time.
+No source patches are applied to `shim-16.1.tar.bz2`. At build time, we supply our vendor certificate (`VENDOR_CERT_FILE=amzetta.der`), vendor SBAT CSV (`VENDOR_SBAT_FILE=data/sbat.amzetta.csv`), and `SBAT_AUTOMATIC_DATE=2025021800` to enforce the `grub,5` automatic SBAT revocation floor.
 
 *******************************************************************************
 ### Do you have the NX bit set in your shim? If so, is your entire boot stack NX-compatible and what testing have you done to ensure such compatibility?
@@ -319,7 +319,28 @@ This ensures that your new shim+GRUB2 can no longer chainload those older GRUB2 
 
 If this is your first application or you're using a new CA certificate, please say so here.
 *******************************************************************************
-We are reusing our existing end-entity signing certificate (`amzetta.der`, `CA:FALSE`) from our previous Microsoft-signed SHIM 15.8 submission, and `vendor_dbx` is intentionally empty. Because both SHIM 15.8 and SHIM 16.1 enforce SBAT (`SbatLevel`) revocation metadata, we prevent chainloading of our previous vulnerable GRUB 2.11 binary through SBAT generation enforcement rather than static `vendor_dbx` hashes: our previous GRUB 2.11 binary carried `grub,4`, whereas our new GRUB 2.14 binary carries `grub,5` (aligned with the February 2025 `SbatLevel` revocation floor). Once SHIM 16.1 boots (or OS `SbatLevel` updates are applied), the UEFI `SbatLevel` policy is raised to `grub,5`, preventing both SHIM 16.1 and SHIM 15.8 from loading the older `grub,4` GRUB 2.11 binary.
+
+We are reusing our existing end-entity signing certificate (`amzetta.der`, `CA:FALSE`) from our previous Microsoft-signed `x86_64` SHIM 15.8 submission, and `vendor_dbx` is intentionally empty.
+
+Our previous signed GRUB 2.11 binary embedded SBAT generation `grub,4` (`grub,4,Free Software Foundation,grub,2.11,https://www.gnu.org/software/grub/`), whereas our new GRUB 2.14 binary embeds `grub,5` (`grub,5,Free Software Foundation,grub,2.14,https://www.gnu.org/software/grub/`).
+
+For this build, `shimx64.efi` is compiled in `Dockerfile` with `SBAT_AUTOMATIC_DATE=2025021800`:
+
+Its automatic SBAT level is:
+```
+sbat,1,2025021800
+shim,4
+grub,5
+```
+This automatic policy rejects GRUB2 binaries with an upstream `grub` SBAT generation below `5`. The compiled latest policy in `shimx64.efi` is:
+```
+sbat,1,2025051000
+shim,4
+grub,5
+grub.proxmox,2
+```
+
+Upon booting this SHIM 16.1 binary, the UEFI `SbatLevel` floor is automatically raised to `2025021800` (`grub,5`), blocking both SHIM 16.1 and our previous SHIM 15.8 from chainloading the older `grub,4` GRUB 2.11 binary without requiring individual Authenticode hashes in `vendor_dbx`.
 
 *******************************************************************************
 ### Is the Dockerfile in your repository the recipe for reproducing the building of your shim binary?
@@ -335,7 +356,7 @@ Ubuntu 22.04 LTS, or above with Docker, run `make-shim.sh`.
 ### Which files in this repo are the logs for your build?
 This should include logs for creating the buildroots, applying patches, doing the build, creating the archives, etc.
 *******************************************************************************
-https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261208/build.log contains all build log.
+https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261211/build.log contains all build log.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -348,7 +369,7 @@ We have not changed our signing certificate (`amzetta.der`) or chain architectur
 *******************************************************************************
 ### What is the SHA256 hash of your final shim binary?
 *******************************************************************************
-`0c9b73da4997132638b7678b1a346d05a2637d1c6980be7c9aad5efb929372b8`
+`74d6d8e5c088d26f90116a788ff19045f351df2fcac0770f04829419d18510e1`
 
 *******************************************************************************
 ### How do you manage and protect the keys used in your shim?
