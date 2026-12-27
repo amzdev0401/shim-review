@@ -272,7 +272,9 @@ If you are shipping an older kernel, double-check your sources; maybe you do not
 *******************************************************************************
 Yes, all three commits are applied. 
 
-SnapOS ships the stock Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155-generic` (`6.8.0-155.155`, supported with Canonical LTS security updates through 2029), which includes backports of all three upstream lockdown commits:
+SnapOS ships the stock Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155-generic` to compiles its kernel from the Ubuntu 24.04 LTS GA kernel source tree (6.8.0-155.155, supported with Canonical LTS security updates through 2029)".
+
+which includes backports of all three upstream lockdown commits:
 
 * `1957a85b0032a81e6482ca4aab883643b8dae06e`
 
@@ -286,26 +288,32 @@ SnapOS ships the stock Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155
 ### How does your signed kernel enforce lockdown when your system runs with Secure Boot enabled?
 Hint: If it does not, we are not likely to sign your shim.
 *******************************************************************************
+SnapOS compiles its `6.8.12-generic` kernel from the Ubuntu 24.04 LTS GA kernel source tree (`6.8.0-155.155`) without custom source modifications weakening lockdown enforcement.
 
-SnapOS ships the stock Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155-generic` (`6.8.0-155.155`) without custom kernel source modifications.
 When UEFI Secure Boot is enabled (`SecureBoot=1` and `SetupMode=0`), the kernel automatically enforces `integrity`-mode lockdown through Ubuntu's downstream EFI Secure Boot lockdown patch and the Linux Lockdown LSM:
 
 ```
-1. Ubuntu Downstream EFI Secure Boot Lockdown Patch (CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y): During early EFI boot, the Ubuntu kernel queries the UEFI SecureBoot and SetupMode firmware variables via Ubuntu's downstream lockdown patch (CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y) and automatically triggers integrity-mode lockdown when Secure Boot is active.
-2. Early Lockdown LSM Enforcement: With CONFIG_SECURITY_LOCKDOWN_LSM=y, CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y, and lockdown enabled in CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor", the kernel enters integrity lockdown mode before userspace starts.
-3. Runtime Lockdown Restrictions: While locked down, the kernel blocks unsigned kernel module loading (CONFIG_MODULE_SIG=y enforced via LOCKDOWN_MODULE_SIGNATURE), kexec of unsigned kernels (CONFIG_KEXEC_SIG=y), /dev/mem and /dev/kmem access, hibernation (LOCKDOWN_HIBERNATION), ACPI table overrides via configfs or efivar_ssdt, and kernel memory/parameter modification via debugfs or kgdb.
+1. Ubuntu Downstream EFI Secure Boot Lockdown Patch (`CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y`): During early EFI boot, the kernel queries the UEFI `SecureBoot` and `SetupMode` firmware variables and automatically triggers `integrity`-mode lockdown when Secure Boot is active.
 
+2. Early Lockdown LSM Enforcement: With `CONFIG_SECURITY_LOCKDOWN_LSM=y`, `CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y`, and `lockdown` enabled in `CONFIG_LSM="landlock,lockdown,yama,integrity,apparmor"`, the kernel enters `integrity` lockdown mode before userspace starts.
+
+3. Runtime Lockdown Restrictions: While locked down, the kernel blocks unsigned kernel module loading (`CONFIG_MODULE_SIG=y` and `CONFIG_MODULE_SIG_FORCE=y`, enforced via `LOCKDOWN_MODULE_SIGNATURE`), `kexec` of unsigned kernels (`CONFIG_KEXEC_SIG=y`), `/dev/mem` and `/dev/kmem` access, hibernation (`LOCKDOWN_HIBERNATION`), ACPI table overrides via `configfs` or `efivar_ssdt`, and kernel memory/parameter modification via `debugfs` or `kgdb`.
 ```
 *******************************************************************************
 ### Do you build your signed kernel with additional local patches? What do they do?
 *******************************************************************************
-No additional local patches are applied to the signed Ubuntu 24.04 LTS GA `linux-image-6.8.0-155-generic` (`6.8.0-155.155`) kernel.
+No additional local patches are applied to the Ubuntu 24.04 LTS GA kernel source tree (`6.8.0-155.155`). 
+SnapOS compiles its kernel from that source tree without weakening lockdown enforcement and with `CONFIG_MODULE_SIG_FORCE=y` enabled.
 
 *******************************************************************************
 ### Do you use an ephemeral key for signing kernel modules?
 ### If not, please describe how you ensure that one kernel build does not load modules built for another kernel.
 *******************************************************************************
 Yes, Ephemeral key is used for signing kernel modules.
+
+Both in-tree modules and custom in-house developed drivers are signed (SHA-512 / PKCS#7) using the ephemeral key.
+
+The ephemeral key's public certificate is built into the kernel's trusted keyring so CONFIG_MODULE_SIG_FORCE=y and Secure Boot lockdown allow them to load while rejecting unsigned modules.
 
 *******************************************************************************
 ### If you use vendor_db functionality of providing multiple certificates and/or hashes please briefly describe your certificate setup.
@@ -350,13 +358,14 @@ Hint: Prefer using *frozen* packages for your toolchain, since an update to GCC,
 
 If your shim binaries can't be reproduced using the provided Dockerfile, please explain why that's the case, what the differences would be and what build environment (OS and toolchain) is being used to reproduce this build? In this case please write a detailed guide, how to setup this build environment from scratch.
 *******************************************************************************
-Ubuntu 22.04 LTS, or above with Docker, run `make-shim.sh`.
+Yes. On Ubuntu 22.04 LTS or newer with Docker, run `make-shim.sh`. To maintain reproducibility across future upstream package updates, the `Dockerfile` pins the `ubuntu:jammy` base image by SHA-256 digest (`sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11`) and pulls build dependencies from the pinned `https://snapshot.ubuntu.com/ubuntu/20261210T000000Z` snapshot.
+
 
 *******************************************************************************
 ### Which files in this repo are the logs for your build?
 This should include logs for creating the buildroots, applying patches, doing the build, creating the archives, etc.
 *******************************************************************************
-https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261211/build.log contains all build log.
+https://github.com/amzdev0401/shim-review/blob/AmZetta-shim-x86_64-20261227/build.log contains all build log.
 
 *******************************************************************************
 ### What changes were made in the distro's secure boot chain since your SHIM was last signed?
@@ -364,7 +373,8 @@ For example, signing new kernel's variants, UKI, systemd-boot, new certs, new CA
 
 Skip this, if this is your first application for having shim signed.
 *******************************************************************************
-We have not changed our signing certificate (`amzetta.der`) or chain architecture since our last submission; we have updated SHIM to `16.1`, GRUB2 to upstream `2.14` (`grub,5`), and the kernel package to Ubuntu 24.04 LTS GA `linux-image-6.8.0-155-generic` (`6.8.0-155.155`).
+We have not changed our signing certificate (`amzetta.der`) or chain architecture since our last submission; we have updated SHIM to `16.1`, GRUB2 to upstream `2.14` (`grub,5`), and the compiled from the Ubuntu 24.04 LTS GA `6.8.0-155.155` source tree
+
 
 *******************************************************************************
 ### What is the SHA256 hash of your final shim binary?
@@ -497,7 +507,8 @@ No
 *******************************************************************************
 ### What kernel are you using? Which patches and configuration does it include to enforce Secure Boot?
 *******************************************************************************
-SnapOS uses the unmodified Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0-155-generic` (`6.8.0-155.155`, supported by Canonical with LTS security updates through 2029), which is re-signed at the PE/COFF level with AmZetta's vendor key (`amzetta.der`) for verification by our SHIM 16.1 and GRUB 2.14 boot chain.
+SnapOS uses a custom-compiled kernel built from the Ubuntu 24.04 LTS GA kernel source tree (`6.8.0-155.155`), without source modifications weakening lockdown enforcement. The kernel image (`vmlinuz`) is signed at the PE/COFF level with AmZetta's vendor key (`amzetta.der`) for verification by our SHIM 16.1 and GRUB 2.14 boot chain.
+
 
 1. Upstream Lockdown & Security Commits Included:
    Ubuntu's `linux-image-6.8.0-155-generic` (`6.8.0-155.155`) LTS kernel includes backports of all three required upstream lockdown hardening commits:
@@ -531,11 +542,15 @@ SnapOS uses the unmodified Ubuntu 24.04 LTS GA kernel package `linux-image-6.8.0
 
 * `CONFIG_MODULE_SIG=y` (enforces module signature verification while locked down via `LOCKDOWN_MODULE_SIGNATURE`)
 
+* `CONFIG_MODULE_SIG_ALL=y` (automatically signs all in-tree modules during the kernel build)
+
+* `CONFIG_MODULE_SIG_FORCE=y` (requires all kernel modules to carry a valid cryptographic signature and unconditionally rejects unsigned modules)
+
 * `CONFIG_MODULE_SIG_SHA512=y`
 
 * `CONFIG_KEXEC_SIG=y` / `CONFIG_KEXEC_BZIMAGE_VERIFY_SIG=y` (prevents booting unsigned kernels via `kexec`)
 
-* `CONFIG_SYSTEM_TRUSTED_KEYRING=y` / `CONFIG_SYSTEM_TRUSTED_KEYS` (retains Canonical's built-in module signing certificate in `.builtin_trusted_keys` so stock Ubuntu `.ko` modules verify cleanly under lockdown; accepting Canonical-signed Ubuntu kernels/modules is intentional for our Ubuntu-based distribution)
+* `CONFIG_SYSTEM_TRUSTED_KEYRING=y` / `CONFIG_SYSTEM_TRUSTED_KEYS` (includes the public certificate of our ephemeral module-signing key in .builtin_trusted_keys so all signed in-tree modules and custom in-house developed drivers verify cleanly under `CONFIG_MODULE_SIG_FORCE=y` and lockdown)
 
 * `CONFIG_INTEGRITY_PLATFORM_KEYRING=y` (loads `amzetta.der` and UEFI `db` / MOK certificates into `.platform` for `kexec` signature verification)
 
@@ -559,3 +574,20 @@ I sincerely appreciate the time, effort, and dedication of the volunteers who ma
 ### Add any additional information you think we may need to validate this shim signing application.
 *******************************************************************************
 N/A
+
+*******************************************************************************
+### AI-assisted submission declaration
+*******************************************************************************
+Did you use generative-AI tools to prepare any material in this submission?
+If yes, identify the tools and the material they assisted with.
+
+Confirm that a responsible human has reviewed and understands the entire
+submission; is responsible for its correctness, security, reproducibility,
+provenance, and license compliance; and will answer review questions directly.
+
+See [docs/ai-assisted-submissions.md](docs/ai-assisted-submissions.md) for the policy.
+*******************************************************************************
+Yes. The architecture of the boot chain, product design, and all technical decisions in this submission are our own. 
+We utilized Gemini (Google) as a development and documentation aid; under our guidance, it assisted with updating the build configurations (including the reproducible Dockerfile), drafting and refining the README.md answers, and troubleshooting the kernel build and signing workflow. 
+All AI-generated material was subsequently reviewed and refined by us. 
+I, Loganathan Ranganathan, have thoroughly examined the complete submission, fully comprehend it, accept accountability for its accuracy, security, reproducibility, provenance, and license compliance, and will respond to any reviewer inquiries directly.

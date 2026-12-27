@@ -1,9 +1,12 @@
 # run "docker pull ubuntu:jammy" before building.
-FROM ubuntu:jammy
+FROM ubuntu:jammy@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
 
-RUN sed -i 's/# deb-src/deb-src/' /etc/apt/sources.list && \
-    apt update -y && \
-    DEBIAN_FRONTEND=noninteractive apt install -y \
+RUN apt-get update -y && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && \
+    sed -i 's|http://archive.ubuntu.com/ubuntu|https://snapshot.ubuntu.com/ubuntu/20261210T000000Z|g; s|http://security.ubuntu.com/ubuntu|https://snapshot.ubuntu.com/ubuntu/20261210T000000Z|g; s/# deb-src/deb-src/' /etc/apt/sources.list && \
+    apt-get -o Acquire::Check-Valid-Until=false update -y && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         devscripts \
         git-buildpackage \
         software-properties-common \
@@ -14,7 +17,8 @@ RUN sed -i 's/# deb-src/deb-src/' /etc/apt/sources.list && \
         bsdmainutils \
         dos2unix \
         build-essential && \
-    apt build-dep -y shim
+    apt-get build-dep -y shim
+
 
 LABEL MAINTAINER="AmZetta Technologies <sales@amzetta.com>"
 LABEL VERSION="1.0"
@@ -67,3 +71,4 @@ RUN diff builded_sbat_auto original_sbat_auto
 RUN diff builded_shim_hash original_shim_hash
 RUN diff builded_shim_hexdump original_shim_hexdump
 RUN diff builded_sbatdump original_sbatdump
+
